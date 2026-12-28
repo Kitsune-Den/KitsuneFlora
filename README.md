@@ -4,18 +4,18 @@
 
 # KitsuneFlora
 
-![version](https://img.shields.io/badge/version-0.6.0-purple)
-![7DTD](https://img.shields.io/badge/7DTD-V2.6--V3.4-orange)
+![version](https://img.shields.io/badge/version-0.6.1-purple)
+![7DTD](https://img.shields.io/badge/7DTD-V2.6--V3.5-orange)
 ![status](https://img.shields.io/badge/status-working-brightgreen)
 [![tests](https://github.com/Kitsune-Den/KitsuneFlora/actions/workflows/tests.yml/badge.svg)](https://github.com/Kitsune-Den/KitsuneFlora/actions/workflows/tests.yml)
 ![code](https://img.shields.io/badge/code-CC_BY--NC--SA_4.0-blue)
 ![meshes](https://img.shields.io/badge/meshes-Asset%20Store%20EULA-lightgrey)
 
-Standalone 7 Days to Die V2.6-V3.4 mod adding ten Japanese-themed trees and garden plants: **sakura** (cherry blossom ~ bloom + leaf variants), **keyaki** (Japanese zelkova), **dogwood** (pink + white hanamizuki), **plane tree** (suzukake-no-ki), **bamboo**, **black pine** (kuromatsu), **boxwood** (tsuge), and **painted fern** (nishikishida). Everything is choppable, drops wood, and grows visibly from seed → sapling → mature using bundled custom meshes. Bamboo and black pine grow through a true three-stage chain; bamboo, boxwood and ferns plant in dense groves instead of tree-spaced. v0.5 adds three decor flowers built for this mod: **spider lily** (higanbana), **hydrangea** (ajisai) and **camellia** (tsubaki); v0.6 adds **iris** (ayame) and **azalea** (tsutsuji). Flowers drop no wood; picking one returns its seed.
+Standalone 7 Days to Die V2.6-V3.5 mod adding ten Japanese-themed trees and garden plants: **sakura** (cherry blossom ~ bloom + leaf variants), **keyaki** (Japanese zelkova), **dogwood** (pink + white hanamizuki), **plane tree** (suzukake-no-ki), **bamboo**, **black pine** (kuromatsu), **boxwood** (tsuge), and **painted fern** (nishikishida). Everything is choppable, drops wood, and grows visibly from seed → sapling → mature using bundled custom meshes. Bamboo and black pine grow through a true three-stage chain; bamboo, boxwood and ferns plant in dense groves instead of tree-spaced. v0.5 adds three decor flowers built for this mod: **spider lily** (higanbana), **hydrangea** (ajisai) and **camellia** (tsubaki); v0.6 adds **iris** (ayame) and **azalea** (tsutsuji). Flowers drop no wood; picking one returns its seed.
 
 ## Status
 
-**🌸 v0.6 WORKING ~ 2026-11-23.**
+**🌸 v0.6 WORKING ~ 2026-12-28.**
 
 - 37 block defs across two templates: 10 trees/plants in mature, growth-stage, wild-variety and seed forms, plus 5 flowers (mature + seed each)
 - 37 wrapped prefabs in the `KitsuneFlora.unity3d` asset bundle
@@ -30,6 +30,7 @@ Standalone 7 Days to Die V2.6-V3.4 mod adding ten Japanese-themed trees and gard
 
 | Game version | Mod version | State |
 |---|---|---|
+| V3.5 | 0.6.1 | Same plants, blocks and settings as 0.6.0, lighter to draw (see "Keeping the frame rate up"). Loads with no errors on a V3.5.0 (b16) dedicated server. Not yet looked at in a V3.5 game client |
 | V3.4 | 0.6.0 | Adds iris and azalea. Checked in-game on V3.4.0 (b10): both place from the creative menu, render from every side and sway. Same not-yet-checked list as the 0.5 flowers. Everything else is the same as 0.5.2 |
 | V3.4 | 0.5.2 | Same as 0.5.1 with boxwood that sways visibly (checked in-game on V3.4.0 b10) |
 | V3.4 | 0.5.1 | Same as 0.5.0 with painted ferns that sway visibly. Flowers checked in-game on V3.4.0 (b10): mod loads clean, all three place from the creative menu, render from every side and sway. Not yet checked: picking one for its seed, growing from seed, look at night, wild spawns, loot and trader stock. Trees and garden plants use the same meshes and hitboxes as 0.4.3 |
@@ -92,7 +93,7 @@ KitsuneFlora/                      ← what ships in the mod
 │   └── Localization.txt           the same table for V2.x ~ keep the two in sync
 ├── Resources/
 │   └── Bundles/
-│       └── KitsuneFlora.unity3d   ← gitignored, rebuilt from Unity (~200 MB)
+│       └── KitsuneFlora.unity3d   ← gitignored, rebuilt from Unity (~132 MB)
 └── UIAtlases/
     └── ItemIconAtlas/             25 PNGs only ~ one per distinct CustomIcon value
 
@@ -102,8 +103,10 @@ Workspace/                         ← dev artifacts, NOT shipped in the mod
 ├── tune_bundle_lighting.py        Sets ambient strength / tint on the tree materials in a built bundle, for tuning without a Unity rebuild
 ├── fit_tree_colliders.py          Fits the tree and sapling colliders to their trunks in a built bundle (`--check` reports misfits)
 ├── inspect_bundle.py              Verifies each wrapper root points at the mesh it should
-├── build_flowers.py               Blender script: generates the three flower meshes, their shared palette texture, previews and icons
-├── FlowerMeshes/                  Output of build_flowers.py: flower FBX files + palette, copied into the Unity project
+├── OptimizeFlora.cs               Unity Editor script: LODs on the wrappers, texture and material settings, plus the bundle build (see "Keeping the frame rate up")
+├── build_flowers.py               Blender script: generates the flower meshes, their shared palette texture, previews and icons
+├── build_flower_lods.py           Blender script: the same flowers with fewer triangles, for medium and long range
+├── FlowerMeshes/                  Output of the two flower scripts: FBX files + palette, copied into the Unity project
 └── IconSources/                   Original kebab-case PNGs (sakura-bloom.png etc.) + parked icons for the future ginko slot
 ```
 
@@ -196,7 +199,7 @@ Procedure (automated by `Workspace/WrapTreePrefabs.cs`):
 3. Small/sapling variants get a 0.35 localScale applied to the inner so they read as saplings rather than full trees.
 4. Update the OCB Bundle asset's Objects list to point at the new wrapper prefabs.
 5. Update `blocks.xml` Model references to use the wrapper's unique name (`?treeKitsuneSakuraRoot`, etc.).
-6. Re-export bundle.
+6. Run `Workspace/OptimizeFlora.cs` again (re-wrapping drops its LOD changes) and build the bundle with it.
 7. Run `Workspace/tag_bundle_colliders.py` on the exported bundle (see "V3.x modding lessons" ~ without it boxwood, ferns and grove seeds can't be hit).
 
 Verification with UnityPy: bundle's top-level GameObjects should include all 37 wrapper names (Transform + BoxCollider, no orphaned inner colliders). The old FBX-named GameObjects may still be present as dependencies but aren't referenced by XML.
@@ -226,6 +229,27 @@ Verification with UnityPy: bundle's top-level GameObjects should include all 37 
 - **Tree shaders must not take stock ambient at full strength.** The two tree shaders are plain Lambert surface shaders. With Unity's built-in ambient, every Flora tree (bark included) looked lit at night next to vanilla trees. Turning the material tint down does not fix it: that dims daylight by the same amount, which is why the May 2026 tint change only "improved a little". The shaders now use `noambient` and add ambient back in `surf` as `o.Emission = albedo * ShadeSH9(worldNormal) * _AmbientScale`, so ambient has its own material slider. Shipped values: `_AmbientScale` 0.3, tints at 1.5x the old ones (capped at 1). They are saved in the Unity project's materials; `Workspace/tune_bundle_lighting.py` patches them into a built bundle to try other values without a rebuild. The shader sources live in the Unity project (`Assets/RoadsideTrees/Shaders`), not in this repo.
 
 - **Wind height start must sit below a short plant.** The wind shader keeps everything under `_WindHeightStart` still and ramps sway in slowly above it: displacement is `_WindStrength * (height - start) * 0.5`, capped at `_WindStrength`. The painted fern tops out at 0.44 m and shipped with a start of 0.18 and strength 0.042, which is about 5 mm at the tips. From 0.5.1 it uses start 0 and strength 0.09, about 20 mm, in line with the flowers. Boxwood (0.76 m tall) shipped with start 0.3 and strength 0.034, about 8 mm; from 0.5.2 it uses start 0 and strength 0.055, about 20 mm at the top, with its slower frequency kept so it reads as a stiff shrub. The values are saved in the Unity project's materials.
+
+## Keeping the frame rate up
+
+0.6.1 changes how the plants are stored and drawn, not what they do. `Workspace/OptimizeFlora.cs` applies all of this in the Unity project and builds the bundle.
+
+| Scene, 2560x1440 | 0.6.0 | 0.6.1 |
+|---|---|---|
+| 100 bamboo groves | 8.0 ms | 5.7 ms |
+| 400 grown flowers | 6.3 ms | 3.5 ms |
+| 144 black pine, boxwood and fern | 4.3 ms | 3.6 ms |
+| 144 seedlings | 4.0 ms | 3.6 ms |
+| Nothing planted | 1.5 ms | 1.5 ms |
+
+These are median frame times over 10 rounds in a small Unity test scene on an RTX 5070, with other programs running. They show the difference between the two bundles, not the frame rate in the game.
+
+- **Mipmaps and compression.** The bamboo, boxwood and fern leaf textures shipped uncompressed and without smaller versions for distance. Texture data went from 522 MB to 262 MB, and the bundle from 201 MB to 132 MB.
+- **Preserve leaf area at the real cutoff.** The shader multiplies the texture's alpha by the material colour's alpha before it cuts at `_Cutoff`. A material with colour alpha 0.7 and cutoff 0.5 really cuts the texture at 0.71. With "Preserve Coverage" left at 0.5, bamboo loses more than half its leaves at a distance. The script works out the value per texture.
+- **Flowers have three detail levels.** The simpler ones come from `build_flower_lods.py`, which reruns the flower generators with fewer parts. Blender's Decimate modifier tore petals off instead.
+- **Seedlings use the tree's own lower detail meshes.** The cherry saplings carried the full 60,000 triangle tree.
+- **GPU instancing stays off.** It was slower for these plants in every scene tested.
+- **No `CompleteAssets` in the build.** The exporter's own button packs every asset in full, including meshes and textures nothing uses.
 
 ## Known log messages
 
@@ -275,7 +299,7 @@ GitHub Actions runs the same suite on every push ~ the `tests` badge above is th
 
 ## Sync workflow (dev → game)
 
-Edits land in `<repo>/KitsuneFlora/` and need to be copied to the game's `Mods/KitsuneFlora/` folder for 7DTD to pick them up. The bundle is exported by OCB UnityAssetExporter (select `Assets/Bundles/KitsuneFloraBundle` in the Unity project and use the Inspector's "Export unity3d resource" button) to a folder outside the repo, then tagged with `Workspace/tag_bundle_colliders.py` into the repo's `Resources/Bundles/` path and copied across to the game folder. Don't export straight over the repo's bundle: a raw export is untagged.
+Edits land in `<repo>/KitsuneFlora/` and need to be copied to the game's `Mods/KitsuneFlora/` folder for 7DTD to pick them up. The bundle is built by `Workspace/OptimizeFlora.cs` (batch command in its header; it uses OCB UnityAssetExporter's settings from `Assets/Bundles/KitsuneFloraBundle`) to a folder outside the repo, then tagged with `Workspace/tag_bundle_colliders.py` into the repo's `Resources/Bundles/` path and copied across to the game folder. Don't build straight over the repo's bundle: a raw build is untagged. The exporter's own Inspector button still works, but it packs every unused texture and mesh of the source assets too.
 
 ## Author / Repo
 
