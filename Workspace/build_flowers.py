@@ -658,6 +658,18 @@ def export_fbx(obj, path):
         filepath=str(path), use_selection=True, object_types={"MESH"},
         apply_scale_options="FBX_SCALE_UNITS", bake_space_transform=True,
         axis_forward="-Z", axis_up="Y", mesh_smooth_type="FACE", path_mode="RELATIVE")
+    hide_local_folder(path)
+
+
+def hide_local_folder(path):
+    """Blender writes the palette's full path into the FBX whatever the path
+    mode, which would publish the builder's user name. FBX strings carry their
+    length, so the folder is overwritten with the same number of characters."""
+    data = path.read_bytes()
+    folder = str(path.resolve().parent)
+    for text in {folder, folder.replace("\\", "/")}:
+        data = data.replace(text.encode(), b"_" * len(text.encode()))
+    path.write_bytes(data)
 
 
 def flat_material(name, color):
@@ -794,4 +806,5 @@ def main():
             print("ICON", icon_name(obj.name))
 
 
-main()
+if __name__ == "__main__":
+    main()
